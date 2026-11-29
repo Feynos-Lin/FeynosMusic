@@ -1,9 +1,10 @@
 // Feynos Music for Linux — data layer: helpers, settings, local storage, Navidrome and ListenBrainz.
 'use strict';
 
-// The same code runs as the Linux and the Windows app.
+// The same code runs as the Linux, Windows and macOS app.
 const IS_WIN = !!(window.native && window.native.platform === 'win32');
-const OS_NAME = IS_WIN ? 'Windows' : 'Linux';
+const IS_MAC = !!(window.native && window.native.platform === 'darwin');
+const OS_NAME = IS_WIN ? 'Windows' : IS_MAC ? 'macOS' : 'Linux';
 
 // ---------------- Helpers ----------------
 

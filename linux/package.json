@@ -2,7 +2,7 @@
   "name": "feynos-music",
   "productName": "Feynos Music",
   "version": "1.0.0",
-  "description": "Navidrome music player for Linux and Windows with ListenBrainz history, weekly mixes and jams",
+  "description": "Navidrome music player for Linux, Windows and macOS with ListenBrainz history, weekly mixes and jams",
   "homepage": "https://github.com/Feynos-Lin/FeynosMusic",
   "author": {
     "name": "Feynos",
@@ -71,6 +71,29 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Feynos Music",
       "uninstallDisplayName": "Feynos Music"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.music",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "Feynos Music finds and joins jams on your Wi-Fi network.",
+        "NSBonjourServices": [
+          "_feynosjam._tcp"
+        ],
+        "LSApplicationCategoryType": "public.app-category.music"
+      }
     }
   },
   "repository": {

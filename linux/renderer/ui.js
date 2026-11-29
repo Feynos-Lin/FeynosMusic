@@ -862,8 +862,8 @@ const UI = {
 
   async checkUpdate(quiet) {
     try {
-      const prefix = IS_WIN ? 'windows-v' : 'linux-v';
-      const ext = IS_WIN ? '.exe' : '.rpm';
+      const prefix = IS_WIN ? 'windows-v' : IS_MAC ? 'macos-v' : 'linux-v';
+      const ext = IS_WIN ? '.exe' : IS_MAC ? '.dmg' : '.rpm';
       const res = await fetch('https://api.github.com/repos/Feynos-Lin/FeynosMusic/releases?per_page=50');
       const rels = await res.json();
       const rel = (Array.isArray(rels) ? rels : []).find((r) => String(r.tag_name).startsWith(prefix));
@@ -881,6 +881,8 @@ const UI = {
       this.updateUrl = file ? file.browser_download_url : rel.html_url;
       const how = IS_WIN
         ? 'Download the new installer and run it. It updates the app in place and keeps your settings.'
+        : IS_MAC
+        ? 'Download the new .dmg, quit Feynos Music, and drag the app onto Applications to replace the old one. Your settings are kept.'
         : `Download the new .rpm and open it to install, or run <code>sudo dnf install ./${esc(file ? file.name : 'feynos-music.rpm')}</code>.`;
       this.modal(`<h2 style="margin-top:0">Update available: ${esc(latest)}</h2><p class="muted" style="white-space:pre-wrap">${esc(rel.body || '')}</p>
         <p class="muted">${how}</p>

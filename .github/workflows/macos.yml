@@ -1,0 +1,85 @@
+name: Build macOS app
+
+# The macOS app is built from the same code as the Linux and Windows apps (the linux/ folder),
+# so every change to one reaches the others.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'linux/**'
+      - '.github/workflows/macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        working-directory: linux
+        run: npm install --no-audit --no-fund
+
+      - name: Set version
+        working-directory: linux
+        run: npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+
+      - name: Build app (Apple Silicon and Intel)
+        working-directory: linux
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -o pipefail
+          if ! npx electron-builder --mac dir --universal --publish never 2>&1 | tee build.log; then
+            echo "::error::$(grep -v '^\s*•' build.log | tail -n 60 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          fi
+
+      # No Apple developer certificate, so sign it ad hoc: Apple Silicon Macs refuse to run
+      # apps with no signature at all.
+      - name: Sign ad hoc
+        working-directory: linux/dist
+        run: |
+          APP="$(ls -d mac-universal/*.app | head -n1)"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -archs "$APP/Contents/MacOS/Feynos Music"
+
+      - name: Make disk image
+        working-directory: linux/dist
+        run: |
+          V=1.0.${{ github.run_number }}
+          mkdir dmgroot
+          cp -R mac-universal/*.app dmgroot/
+          ln -s /Applications dmgroot/Applications
+          hdiutil create -volname "Feynos Music" -srcfolder dmgroot -ov -format UDZO "Feynos-Music-$V.dmg"
+          ditto -c -k --keepParent mac-universal/*.app "Feynos-Music-$V-mac.zip"
+          ls -la
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: macos-v1.0.${{ github.run_number }}
+          name: Feynos Music for macOS 1.0.${{ github.run_number }}
+          make_latest: false
+          body: |
+            Feynos Music desktop app for macOS 11 Big Sur and newer. One download runs on Apple Silicon (M1 and later) and Intel Macs.
+
+            Install:
+            1. Download Feynos-Music-1.0.${{ github.run_number }}.dmg below and open it.
+            2. Drag Feynos Music onto Applications.
+            3. The app isn't from the App Store, so the first time you open it macOS blocks it. Open System Settings → Privacy & Security, scroll down and click "Open Anyway" next to Feynos Music, then confirm. (On macOS 14 and older you can instead right-click the app and choose Open.)
+               If macOS says the app is damaged, run this in Terminal once: xattr -dr com.apple.quarantine "/Applications/Feynos Music.app"
+
+            The first time you start or join a jam, allow Feynos Music to find devices on your local network.
+            To update, open the new .dmg and drag the app onto Applications again; your settings are kept.
+          files: |
+            linux/dist/*.dmg
+            linux/dist/*-mac.zip

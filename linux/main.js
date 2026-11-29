@@ -1,4 +1,4 @@
-// Feynos Music for Linux and Windows: Electron main process.
+// Feynos Music for Linux, Windows and macOS: Electron main process.
 // Handles the window, opening links, and the network side of jams
 // (TCP + Bonjour "_feynosjam._tcp", compatible with the Android and Apple TV apps).
 const { app, BrowserWindow, ipcMain, shell, Menu, powerSaveBlocker } = require('electron');
@@ -37,7 +37,17 @@ function createWindow() {
       backgroundThrottling: false,
     },
   });
-  Menu.setApplicationMenu(null);
+  // macOS needs a menu bar for Cmd+Q, copy and paste; Linux and Windows go without one.
+  if (process.platform === 'darwin') {
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { label: 'View', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
+      { role: 'windowMenu' },
+    ]));
+  } else {
+    Menu.setApplicationMenu(null);
+  }
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -58,6 +68,10 @@ if (!app.requestSingleInstanceLock()) {
     }
   });
   app.whenReady().then(createWindow);
+  // Clicking the Dock icon brings the window back.
+  app.on('activate', () => {
+    if (!win) createWindow();
+  });
   app.on('window-all-closed', () => {
     stopAll();
     app.quit();
