@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Feynos Music</string>
+    <string name="widget_description">See what\'s playing and control the music</string>
+    <string name="widget_cover_description">Big album art and controls, made for the Galaxy Z Flip cover screen</string>
+</resources>

@@ -653,7 +653,7 @@ const UI = {
       <div class="left">${this.visOrArt(art)}<div class="t">${esc(s.title)}</div>
         <div class="muted">${s.artistId ? `<span class="link" data-act="go-artist" data-id="${esc(s.artistId)}">${esc(s.artist || '')}</span>` : esc(s.artist || '')}${s.album ? ` · ${s.albumId ? `<span class="link" data-act="go-album" data-id="${esc(s.albumId)}">${esc(s.album)}</span>` : esc(s.album)}` : ''}</div>
         ${Jam.role !== 'none' ? `<div style="color:var(--accent);font-weight:700">Jam · ${esc(Jam.people().join(', '))}</div>` : ''}
-        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn ${Settings.visualizer !== 'off' ? 'primary' : ''}" data-act="vis-cycle">${ICON.wave} Visualizer: ${VIS_LABEL[Settings.visualizer] || 'Off'}</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn ${Settings.visualizer !== 'off' ? 'primary' : ''}" data-act="vis-pick">${ICON.wave} Visualizer: ${VIS_LABEL[Settings.visualizer] || 'Off'}</button>
         <button class="btn" data-act="vis-full" title="Full-screen visualizer (F)">⛶ Full screen</button></div></div>
       <div class="right">${this.chips('npTab', Settings.layout === 'youtube' ? [['queue', 'UP NEXT'], ['lyrics', 'LYRICS']] : [['lyrics', 'Lyrics'], ['queue', 'Up next']], this.npTab)}<div class="panel" id="nppanel">${this.npTab === 'queue' ? queueHtml : '<div class="spinner"></div>'}</div></div>`;
     this.markCurrent();
@@ -1117,6 +1117,18 @@ const UI = {
       case 'pin-move':
         Pins.move(d.id, Number(d.by));
         this.render();
+        break;
+      case 'vis-pick':
+        this.modal(`<h2 style="margin-top:0">Visualizer</h2><div class="vispick">${VIS_STYLES.map((s) => `<button class="btn ${Settings.visualizer === s ? 'primary' : ''}" data-act="vis-set" data-style="${s}">${VIS_LABEL[s]}</button>`).join('')}</div>
+          <p class="muted">Click the visualizer to open it full screen. Press V to step through the styles.</p>
+          <div class="actions"><button class="btn" data-act="modal-close">Done</button></div>`);
+        break;
+      case 'vis-set':
+        Settings.visualizer = d.style;
+        saveSettings();
+        if (d.style !== 'off') Player.analyserNode();
+        document.querySelectorAll('.vispick .btn').forEach((b) => b.classList.toggle('primary', b.dataset.style === d.style));
+        if (this.npOpen) this.renderNp();
         break;
       case 'vis-full': this.openFullVis(); break;
       case 'vis-full-close': this.closeFullVis(); break;

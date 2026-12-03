@@ -124,10 +124,10 @@ private struct Controls: View {
             }
             Button { Actions.startRadio(song) } label: { Image(systemName: "dot.radiowaves.left.and.right") }
             Button { Actions.addToPlaylistRequest = [song] } label: { Image(systemName: "text.badge.plus") }
-            Button {
-                let next = VisStyle.next(settings.visualizer)
-                settings.visualizer = next
-                toast("Visualizer: \(VisStyle.label(next))")
+            Menu {
+                Picker("Visualizer", selection: $settings.visualizer) {
+                    ForEach(VisStyle.all, id: \.self) { Text(VisStyle.label($0)).tag($0) }
+                }
             } label: {
                 Image(systemName: "waveform").foregroundStyle(settings.visualizer == "off" ? Color.primary : Color.accentColor)
             }
